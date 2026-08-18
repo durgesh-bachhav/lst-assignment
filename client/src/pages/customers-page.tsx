@@ -157,7 +157,7 @@ export function CustomersPage() {
       </div>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between gap-3">
+        <CardHeader className="flex items-center justify-between gap-3">
           <div>
             <CardTitle>Customer list</CardTitle>
             <CardDescription>

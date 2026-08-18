@@ -156,7 +156,7 @@ export function CustomerFormDialog({
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 mb-4">
               <Label htmlFor="customer-status">Status</Label>
               <Select
                 value={values.status}

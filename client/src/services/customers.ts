@@ -2,7 +2,7 @@ import type { Customer, CustomerInput } from "@/types/customer"
 
 const API_BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ??
-  "http://localhost:5000/api"
+  "http://localhost:4000/api"
 
 interface ApiSuccessResponse<T> {
   success: boolean
