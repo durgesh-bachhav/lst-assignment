@@ -1,91 +1,191 @@
-# Coding Assignment: Mini CRM — Customer Management Module
+# Mini CRM — Customer Management Module
 
-## Objective
+A full-stack Customer Relationship Management (CRM) module that lets you **view, create, edit, search, filter, and delete** customer records. The application uses a real MySQL database and keeps a clean separation between the frontend, backend, validation, and database layers.
 
-Build a small **Customer Relationship Management (CRM)** module that allows users to view, create, edit, search, filter, and delete customer records.
+## Features
 
-The application should use a real MySQL database and follow a clean separation between the frontend, backend, validation, and database layers.
+### Customer Management
+- **List customers** in a table with name, email, phone, status, and creation date.
+- **Create customers** via a validated form (name, email, phone, status).
+- **Edit customers** — the edit form pre-populates existing data.
+- **Delete customers** — requires a confirmation dialog before the record is removed.
+
+### Search & Filter
+- **Search by name** (live, case-insensitive substring match).
+- **Filter by status** (`All`, `Active`, `Inactive`).
+- Combined name + status filtering, with a one-click **Clear filters** button.
+
+### UI & UX
+- Clean, responsive interface built with **shadcn/ui** components (Card, Table, Badge, Dialog, AlertDialog, Select, Skeleton, Sonner).
+- Loading skeletons, empty-state, and error states handled explicitly.
+- Toast notifications for successful create/update/delete and API errors.
+- List refreshes automatically after every mutation — **no full page reload needed**.
+- Client and server side validation with meaningful error messages.
 
 ## Technology Stack
 
-### Frontend
+| Layer     | Tech                                                    |
+| --------- | ------------------------------------------------------- |
+| Frontend  | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, Sonner |
+| Backend   | Node.js, Express.js, TypeScript                          |
+| Validation| Zod (server)                                            |
+| ORM       | Prisma                                                  |
+| Database  | MySQL 8.4 (via Docker Compose)                          |
 
-* React.js with TypeScript
-* Tailwind CSS + shadcn ui
+## Prerequisites
 
-### Backend
+- [Node.js](https://nodejs.org/) 18+ and `npm`
+- [Docker](https://www.docker.com/) + Docker Compose (for the MySQL database)
+- Optionally, an IDE with TypeScript support
 
-* Node.js
-* Express.js
-* TypeScript
-* Zod for request validation
-* Prisma ORM
+## Project Structure
 
-### Database
+```text
+.
+├── client/                       # React + TypeScript frontend
+│   ├── src/
+│   │   ├── components/           # shadcn/ui primitives + customer components
+│   │   ├── pages/                # CustomersPage
+│   │   ├── services/             # API client for customers
+│   │   ├── lib/                  # validation & utils
+│   │   └── types/                # Customer types
+│   ├── .env.example
+│   ├── package.json
+│   └── vite.config.ts
+│
+└── server/                       # Express + TypeScript backend
+    ├── src/
+    │   ├── config/               # environment variable validation
+    │   ├── lib/                  # Prisma client
+    │   ├── middlewares/          # validation & error handling
+    │   ├── modules/customers/    # controller, service, routes, schema, types
+    │   └── app.ts / server.ts    # app setup & entry point
+    ├── prisma/                   # schema + migrations
+    ├── docker-compose.yml        # MySQL + phpMyAdmin
+    ├── .env.example
+    └── package.json
+```
 
-* MySQL
+## Getting Started
 
----
+### 1. Clone and install dependencies
 
-## 1. Database Setup
+```bash
+# Backend
+cd server
+npm install
 
-Use **Prisma ORM with MySQL** to persist customer data.
+# Frontend (in a separate terminal)
+cd client
+npm install
+```
 
-Use **Docker Compose** to run the MySQL database for local development.
+### 2. Configure environment variables
 
-* Add a `docker-compose.yml` file inside the `server/` folder.
-* The MySQL service should read its configuration (database name, user, password, port) from environment variables rather than hardcoded values.
-* Use a named volume so data persists across container restarts.
-* Document the `docker compose up -d` command (and how to point Prisma's `DATABASE_URL` at the containerized database) in the README.
+Copy the example env files and adjust values if needed:
 
-Create a `Customer` model with at least the following fields:
+```bash
+# Backend
+cd server
+cp .env.example .env
 
-| Field       | Requirements                      |
-| ----------- | ---------------------------------- |
-| `id`        | Primary key, auto-generated       |
-| `name`      | Required                          |
-| `email`     | Required and unique               |
-| `phone`     | Required                          |
-| `status`    | `Active` or `Inactive`            |
-| `createdAt` | Automatically generated timestamp |
+# Frontend
+cd client
+cp .env.example .env
+```
 
-You may add additional fields if required.
+**Server `.env`** (`server/.env`):
 
-### Requirements
+| Variable            | Description                                     | Default                          |
+| ------------------- | ----------------------------------------------- | -------------------------------- |
+| `MYSQL_ROOT_PASSWORD` | Root password for the MySQL container        | `rootpassword`                   |
+| `MYSQL_DATABASE`    | Database name                                    | `mini_crm`                       |
+| `MYSQL_USER`        | App database user                                | `crm_user`                       |
+| `MYSQL_PASSWORD`    | App database password                            | `crm_password`                   |
+| `MYSQL_PORT`        | Port exposed on the host for MySQL               | `3306`                           |
+| `DATABASE_URL`      | Prisma connection string (see below)             | `mysql://crm_user:crm_password@localhost:3306/mini_crm` |
+| `PORT`              | Backend API port                                 | `4000`                           |
+| `NODE_ENV`          | `development` / `production` / `test`            | `development`                    |
+| `CLIENT_ORIGIN`     | Allowed CORS origin for the frontend             | `http://localhost:5173`          |
 
-* Configure Prisma to connect to MySQL.
-* Create the Prisma schema.
-* Run a **proper Prisma migration** to create/update the database.
-* Do **not** manually write SQL for creating the database tables.
-* Do **not** use an in-memory array, JSON file, or other temporary storage.
-* All customer data must be persisted in MySQL through Prisma.
+**Client `.env`** (`client/.env`):
 
----
+| Variable         | Description                  | Default                       |
+| ---------------- | ---------------------------- | ----------------------------- |
+| `VITE_API_URL`   | Backend API base URL         | `http://localhost:4000/api`   |
 
-## 2. Backend API
+### 3. Start the database with Docker Compose
 
-Build a RESTful API for customer management.
+```bash
+cd server
+docker compose up -d
+```
 
-| Method   | Endpoint             | Description                  |
-| -------- | --------------------- | ---------------------------- |
-| `GET`    | `/api/customers`     | Retrieve all customers       |
-| `POST`   | `/api/customers`     | Create a new customer        |
-| `PUT`    | `/api/customers/:id` | Update an existing customer  |
-| `DELETE` | `/api/customers/:id` | Delete a customer            |
+This starts:
+- **MySQL 8.4** (`mini-crm-mysql`) on port `3306`, reading its credentials from the environment variables above. Data is persisted in a named Docker volume (`mysql-data`) so it survives container restarts.
+- **phpMyAdmin** (`mini-crm-phpmyadmin`) on `http://localhost:8080` for browsing the database.
 
-### API Requirements
+> `DATABASE_URL` already matches the credentials used by `docker-compose.yml`, so no extra configuration is required as long as you use the default values.
 
-* Use Prisma for all database operations.
-* Use **Zod** for request validation.
-* Validate required fields and data formats.
-* Validate that the email address is in a valid format.
-* Handle duplicate email addresses appropriately.
-* Return appropriate HTTP status codes.
-* Return clear and consistent JSON responses.
-* Handle invalid customer IDs and non-existent records gracefully.
-* Handle database/API errors without exposing unnecessary internal details.
+To stop the containers: `docker compose down` (add `-v` to also delete the data volume).
 
-### Example Customer Payload
+### 4. Run Prisma migrations
+
+With MySQL up and running, apply the schema:
+
+```bash
+cd server
+npx prisma migrate deploy
+```
+
+To create a new migration during development instead, use `npm run prisma:migrate`.
+
+### 5. Start the backend
+
+```bash
+cd server
+npm run dev          # development (tsx watch) — http://localhost:4000
+```
+
+You can verify it's up by hitting the health endpoint: `GET http://localhost:4000/api/health`.
+
+### 6. Start the frontend
+
+```bash
+cd client
+npm run dev          # development (Vite) — http://localhost:5173
+```
+
+Open **http://localhost:5173** in your browser to use the application.
+
+## API Endpoints
+
+All endpoints are prefixed with `/api`. Responses are consistently wrapped:
+
+```json
+// Success
+{ "success": true, "data": ... }
+
+// Error
+{ "success": false, "error": { "message": "...", "details": { "field": ["..."] } } }
+```
+
+### Health
+
+| Method | Endpoint      | Description          |
+| ------ | ------------- | -------------------- |
+| `GET`  | `/api/health` | API liveness check   |
+
+### Customers
+
+| Method   | Endpoint             | Description                                   | Success Code |
+| -------- | -------------------- | --------------------------------------------- | ------------ |
+| `GET`    | `/api/customers`     | List all customers (ordered by newest first)  | `200`        |
+| `POST`   | `/api/customers`     | Create a customer                             | `201`        |
+| `PUT`    | `/api/customers/:id` | Update a customer (full replacement)          | `200`        |
+| `DELETE` | `/api/customers/:id` | Delete a customer                             | `200`        |
+
+### Example Payload
 
 ```json
 {
@@ -96,290 +196,78 @@ Build a RESTful API for customer management.
 }
 ```
 
----
+### Error Codes
 
-## 3. Frontend — Customer Management Page
+| Status | Meaning                                                     |
+| ------ | ----------------------------------------------------------- |
+| `400`  | Validation failed (Zod) — details returned per field        |
+| `404`  | Customer not found, or unknown route                        |
+| `409`  | Duplicate email — a customer with that email already exists |
+| `500`  | Internal server error (details hidden from the client)      |
 
-Build a single-page customer management interface using **React, TypeScript, and Tailwind CSS**.
-
-### Customer List
-
-Display customers in a table with at least:
-
-* Name
-* Email
-* Phone
-* Status
-* Actions
-
-Actions should include:
-
-* Edit
-* Delete
-
-### Create Customer
-
-Provide a form to create a new customer.
-
-The form should include:
-
-* Name
-* Email
-* Phone
-* Status
-
-Basic validation is required:
-
-* Required fields must not be empty.
-* Email must have a valid format.
-* Display meaningful validation/error messages.
-* Handle API errors appropriately.
-
-### Edit Customer
-
-Users should be able to edit an existing customer's information.
-
-The edit form should:
-
-* Pre-populate the existing customer data.
-* Allow the user to update the fields.
-* Validate the updated data.
-* Update the database through the API.
-
-### Delete Customer
-
-Deleting a customer must require a **confirmation step**.
-
-For example:
-
-> Are you sure you want to delete this customer?
-
-The customer should only be deleted after the user confirms the action.
-
-### Search & Filter
-
-Add a search/filter interface that allows users to filter customers by:
-
-* Customer name
-* Status
-
-The list should update based on the selected search/filter criteria.
-
----
-
-## 4. UI & User Experience
-
-The interface should be clean, responsive, and easy to use.
-
-Include appropriate states for:
-
-* Loading
-* Empty customer list
-* Form submission
-* API errors
-* Validation errors
-* Delete confirmation
-
-After a successful **create, edit, or delete**, the customer list should reflect the latest data **without requiring a full page refresh**.
-
----
-
-## 5. Code Quality
-
-The implementation should demonstrate:
-
-* TypeScript best practices.
-* Reusable React components where appropriate.
-* Clean API/service structure.
-* Proper separation of concerns.
-* Environment variables for sensitive/configurable values.
-* Meaningful naming conventions.
-* Basic error handling.
-* No hardcoded database credentials.
-* No unnecessary duplication.
-
----
-
-## 6. Expected Project Structure
-
-The exact structure is up to you, but a reasonable separation could look like:
-
-```text
-project/
-├── client/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── types/
-│   └── ...
-│
-├── server/
-│   ├── src/
-│   │   ├── modules/
-│   │   │   └── customers/
-│   │   │       ├── customer.controller.ts
-│   │   │       ├── customer.service.ts
-│   │   │       ├── customer.routes.ts
-│   │   │       ├── customer.schema.ts
-│   │   │       ├── customer.types.ts
-│   │   │       └── index.ts
-│   │   │
-│   │   ├── config/
-│   │   │   └── env.ts
-│   │   │
-│   │   ├── lib/
-│   │   │   └── prisma.ts
-│   │   │
-│   │   ├── middlewares/
-│   │   │   ├── error.middleware.ts
-│   │   │   └── validation.middleware.ts
-│   │   │
-│   │   ├── routes/
-│   │   │   └── index.ts
-│   │   │
-│   │   ├── app.ts
-│   │   └── server.ts
-│   │
-│   ├── prisma/
-│   │   ├── schema.prisma
-│   │   └── migrations/
-│   │
-│   ├── docker-compose.yml
-│   ├── .env
-│   ├── .env.example
-│   ├── package.json
-│   └── tsconfig.json
-│
-└── README.md
-```
-
-This structure is only a suggestion. You may organize the project differently as long as the application remains maintainable and well structured.
-
----
-
-## 7. README Requirements
-
-Include a `README.md` containing:
-
-1. Project overview.
-2. Technology stack.
-3. Prerequisites.
-4. Environment variable configuration.
-5. MySQL setup instructions, including how to start the database via Docker Compose (`docker compose up -d`).
-6. Prisma migration commands.
-7. Backend setup and run instructions.
-8. Frontend setup and run instructions.
-9. API endpoint documentation.
-10. Any assumptions or additional implementation details.
-
----
-
-## 8. Submission Requirements
-
-The submission should include:
-
-* Complete frontend source code.
-* Complete backend source code.
-* Prisma schema.
-* Prisma migration files.
-* `docker-compose.yml` for the MySQL database.
-* README with setup instructions.
-* `.env.example` containing the required environment variables without exposing real credentials.
-
-### Important
-
-The application should be fully functional after following the README setup instructions.
-
-**The primary goal is to demonstrate your ability to build a complete full-stack feature with React, TypeScript, Express, Zod, Prisma, and MySQL, while maintaining clean code and a good user experience.**
-
----
-
-## Frontend UI Component Guidelines
-
-Use **shadcn/ui** as the primary UI component library for the frontend.
-
-Do not manually recreate UI components when an equivalent shadcn/ui component is available.
-
-### Installation Rule
-
-Install shadcn/ui components **on demand**.
-
-Before implementing a UI element, check whether shadcn/ui provides a suitable component. If it does, install and use that component.
-
-For example:
+### Curl Examples
 
 ```bash
-npx shadcn@latest add button
+# List customers
+curl http://localhost:4000/api/customers
+
+# Create a customer
+curl -X POST http://localhost:4000/api/customers \
+  -H "Content-Type: application/json" \
+  -d '{"name":"John Doe","email":"john@example.com","phone":"+91 9876543210","status":"Active"}'
+
+# Update a customer
+curl -X PUT http://localhost:4000/api/customers/1 \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Jane Doe","email":"jane@example.com","phone":"+91 9876543210","status":"Inactive"}'
+
+# Delete a customer
+curl -X DELETE http://localhost:4000/api/customers/1
 ```
 
-or:
+## Available Scripts
 
-```bash
-npx shadcn@latest add dialog
-```
+### Server (`server/`)
 
-Do not install the entire shadcn/ui component library unnecessarily.
+| Command                    | Description                              |
+| -------------------------- | ---------------------------------------- |
+| `npm run dev`              | Run the API in development mode          |
+| `npm run build`            | Compile TypeScript to `dist/`            |
+| `npm start`                | Run the compiled build                   |
+| `npm run prisma:generate`  | Generate the Prisma client               |
+| `npm run prisma:migrate`   | Create/apply a dev migration             |
+| `npm run prisma:deploy`    | Apply migrations (production-safe)       |
+| `npm run prisma:studio`    | Open Prisma Studio to browse the database|
 
-### Preferred Components
+### Client (`client/`)
 
-Use the following components where appropriate:
+| Command                | Description                       |
+| ---------------------- | --------------------------------- |
+| `npm run dev`          | Start the Vite dev server         |
+| `npm run build`        | Type-check and build for production |
+| `npm run preview`      | Preview the production build      |
+| `npm run lint`         | Run ESLint                        |
+| `npm run typecheck`    | Run TypeScript type checking      |
+| `npm run format`       | Format code with Prettier         |
 
-* `Button` — primary, secondary, edit, delete, cancel actions
-* `Input` — text, email, phone, and search inputs
-* `Label` — form field labels
-* `Form` — form structure and validation UI
-* `Select` — customer status selection
-* `Table` — customer listing
-* `Dialog` — create/edit customer forms
-* `AlertDialog` — delete confirmation
-* `Card` — content sections
-* `Badge` — Active/Inactive status
-* `Sonner` — success/error notifications
-* `Skeleton` — loading states
-* `DropdownMenu` — row actions where appropriate
-* `Separator` — visual separation
-* `Textarea` — multiline fields if required
-* `Tooltip` — additional action information
-* `Popover` — contextual/popover content
-* `Calendar` — date selection if required
-* `Command` — searchable selection/dropdown if required
-* `Sheet` — mobile/sidebar forms if required
-* `Tabs` — tabbed content if required
-* `Pagination` — pagination if implemented
+## Database Model
 
-### Important
+The `Customer` table (`customers`):
 
-The agent should **not install components simply because they are listed above**.
+| Field       | Type     | Notes                                   |
+| ----------- | -------- | --------------------------------------- |
+| `id`        | `Int`    | Primary key, auto-increment             |
+| `name`      | `String` | Required                                |
+| `email`     | `String` | Required, **unique**                    |
+| `phone`     | `String` | Required                                |
+| `status`    | `String` | `Active` or `Inactive`                  |
+| `createdAt` | `DateTime` | Auto-generated timestamp              |
 
-Install a component only when it is actually required by the implementation.
+## Implementation Notes & Assumptions
 
-Example:
-
-```bash
-npx shadcn@latest add table dialog alert-dialog badge
-```
-
-Then import and use the generated components from:
-
-```text
-src/components/ui/
-```
-
-Prefer composing shadcn/ui components together rather than creating custom equivalents.
-
-For example:
-
-```text
-Customer Page
-├── Card
-├── Input
-├── Select
-├── Button
-├── Table
-├── Badge
-├── Dialog
-└── AlertDialog
-```
-
-Maintain a consistent shadcn/ui-based design throughout the application.
+- **Update is a full replacement** (`PUT`): the update endpoint requires all fields and replaces the whole record. The frontend always submits the complete form.
+- **Filtering is client-side.** `GET /api/customers` returns all records; name search and status filtering happen in the browser. This is sufficient for the expected dataset size.
+- **Search matches by name only**, case-insensitively; the status dropdown filters exactly.
+- **Duplicate email handling:** the database `UNIQUE` constraint plus Prisma error mapping return `409 Conflict` with a friendly message on both create and update.
+- **Invalid IDs:** non-numeric, non-positive, or non-integer `:id` values are rejected by Zod with `400`; a well-formed ID that doesn't exist returns `404`.
+- **No credentials are hardcoded** — all database credentials and server config come from environment variables, with `.env.example` files showing the required keys.
